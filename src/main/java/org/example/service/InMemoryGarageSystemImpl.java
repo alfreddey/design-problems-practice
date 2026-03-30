@@ -1,0 +1,46 @@
+package org.example.service;
+
+import org.example.model.Vehicle;
+import org.example.repository.GarageRepository;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Optional;
+
+public class InMemoryGarageSystemImpl implements GarageSystem {
+    private final GarageRepository garageRepository;
+
+    public InMemoryGarageSystemImpl(GarageRepository garageRepository) {
+        this.garageRepository = garageRepository;
+    }
+
+    @Override
+    public boolean isParked(Long vehicleId) {
+        return garageRepository.exists(vehicleId);
+    }
+
+    @Override
+    public boolean isOccupied(Long slotId) {
+        return garageRepository.findBySlotId(slotId).isPresent();
+    }
+
+    @Override
+    public void assignVehicle(Long vehicleId, Long slotId) {
+        garageRepository.save(new Vehicle(vehicleId, slotId));
+    }
+
+    @Override
+    public boolean removeVehicle(Long vehicleId) {
+        return garageRepository.deleteById(vehicleId);
+    }
+
+    @Override
+    public Optional<Vehicle> findById(Long vehicleId) {
+        return garageRepository.findById(vehicleId);
+    }
+
+    @Override
+    public Collection<Vehicle> findAll() {
+        return new ArrayList<>(garageRepository.findAll());
+    }
+}

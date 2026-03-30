@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="com.obiscr.chatgpt.settings.EasyCodeState">
+    <option name="projectFiles" value="$PROJECT_DIR$/src/main/java/org/example/GarageRepository.java;/Users/alfreddey/IdeaProjects/personal/system-design-practice/parking-lot/parking-lot/src/main/java/org/example/GarageSystem.java;/Users/alfreddey/IdeaProjects/personal/system-design-practice/parking-lot/parking-lot/src/main/java/org/example/InMemoryGarageSystemImpl.java;/Users/alfreddey/IdeaProjects/personal/system-design-practice/parking-lot/parking-lot/src/main/java/org/example/Main.java;/Users/alfreddey/IdeaProjects/personal/system-design-practice/parking-lot/parking-lot/src/main/java/org/example/ParkingGarage.java;/Users/alfreddey/IdeaProjects/personal/system-design-practice/parking-lot/parking-lot/src/main/java/org/example/Vehicle.java;/Users/alfreddey/IdeaProjects/personal/system-design-practice/parking-lot/parking-lot/src/test/java/org/example/ParkingGarageTest.java" />
+  </component>
+</project>
