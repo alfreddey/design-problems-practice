@@ -1,13 +1,22 @@
 package org.example;
 
 import org.example.enums.VehicleType;
+import org.example.model.Vehicle;
 import org.example.service.GarageSystem;
+import org.example.service.ParkingFeeCalculator;
+import org.example.service.ParkingFeeCalculatorImpl;
 
 public class ParkingGarage {
     private final GarageSystem garageSystem;
+    private final ParkingFeeCalculator parkingFeeCalculator;
 
     public ParkingGarage(GarageSystem garageSystem) {
+        this(garageSystem, new ParkingFeeCalculatorImpl());
+    }
+
+    public ParkingGarage(GarageSystem garageSystem, ParkingFeeCalculator parkingFeeCalculator) {
         this.garageSystem = garageSystem;
+        this.parkingFeeCalculator = parkingFeeCalculator;
     }
 
     public boolean park(Long vehicleId, Long slotId) {
@@ -19,7 +28,20 @@ public class ParkingGarage {
         return true;
     }
 
-    public boolean park(Long vehicleId, Long slotId, VehicleType vehicleType) {}
+    public boolean park(Long vehicleId, Long slotId, VehicleType vehicleType) {
+        if (garageSystem.isParked(vehicleId) || garageSystem.isOccupied(slotId)) {
+            return false;
+        }
+
+        var vehicle = Vehicle.toBuilder()
+                .id(vehicleId)
+                .slotId(slotId)
+                .type(vehicleType)
+                .build();
+
+        garageSystem.assignVehicle(vehicle);
+        return true;
+    }
 
     public boolean unpark(Long vehicleId) {
         if (!garageSystem.isParked(vehicleId)) {
@@ -48,7 +70,19 @@ public class ParkingGarage {
         return String.join(", ", vehiclesInRange);
     }
 
-    private Integer getOccupiedCount() {
+    public Integer getOccupiedCount() {
         return garageSystem.findAll().size();
     }
+
+    public Long calculateFee(Long vehicleId, int hours) {
+        var vehicle = garageSystem.findById(vehicleId);
+
+        if (vehicle.isEmpty()) {
+            return 0L;
+        }
+
+        return parkingFeeCalculator.calculateFee(vehicle.get().getType(), hours);
+    }
+
+
 }
