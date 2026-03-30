@@ -30,6 +30,11 @@ public class InMemoryGarageSystemImpl implements GarageSystem {
     }
 
     @Override
+    public void assignVehicle(Vehicle vehicle) {
+        garageRepository.save(vehicle);
+    }
+
+    @Override
     public boolean removeVehicle(Long vehicleId) {
         return garageRepository.deleteById(vehicleId);
     }

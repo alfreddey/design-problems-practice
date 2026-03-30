@@ -1,5 +1,9 @@
-package org.example;
+package org.example.service;
 
+import org.example.util.BikeHourlyRateCalculator;
+import org.example.util.CarHourlyRateCalculator;
+import org.example.util.HourlyRateCalculator;
+import org.example.util.TruckHourlyRateCalculator;
 import org.example.enums.VehicleType;
 
 import java.util.HashMap;
