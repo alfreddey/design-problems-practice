@@ -32,6 +32,10 @@ public class Vehicle {
         return slotId;
     }
 
+    public VehicleType getType() {
+        return type;
+    }
+
     public static Builder toBuilder() {
         return new Builder();
     }
