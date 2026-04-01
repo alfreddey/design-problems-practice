@@ -70,16 +70,16 @@ class InMemoryGarageSystemImplTest {
     }
 
     @Test
-    void findById_returnsVehicle_whenExists() {
+    void getById_returnsVehicle_whenExists() {
         garageSystem.assignVehicle(1L, 10L);
-        Optional<Vehicle> result = garageSystem.findById(1L);
+        Optional<Vehicle> result = garageSystem.getById(1L);
         assertTrue(result.isPresent());
         assertEquals(1L, result.get().getId());
     }
 
     @Test
-    void findById_returnsEmpty_whenNotExists() {
-        Optional<Vehicle> result = garageSystem.findById(999L);
+    void getById_returnsEmpty_whenNotExists() {
+        Optional<Vehicle> result = garageSystem.getById(999L);
         assertFalse(result.isPresent());
     }
 }

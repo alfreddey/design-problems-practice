@@ -11,6 +11,6 @@ public interface GarageSystem {
     void assignVehicle(Long vehicleId, Long slotId);
     void assignVehicle(Vehicle vehicle);
     boolean removeVehicle(Long vehicleId);
-    Optional<Vehicle> findById(Long vehicleId);
-    Collection<Vehicle> findAll();
+    Optional<Vehicle> getById(Long vehicleId);
+    Collection<Vehicle> getAll();
 }

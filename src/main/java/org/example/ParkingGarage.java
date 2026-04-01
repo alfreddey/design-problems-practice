@@ -1,14 +1,23 @@
 package org.example;
 
 import org.example.enums.VehicleType;
+import org.example.event.ParkEvent;
 import org.example.model.Vehicle;
-import org.example.service.GarageSystem;
-import org.example.service.ParkingFeeCalculator;
-import org.example.service.ParkingFeeCalculatorImpl;
+import org.example.repository.GarageRepositoryImpl;
+import org.example.service.*;
+
+import java.util.HashMap;
 
 public class ParkingGarage {
     private final GarageSystem garageSystem;
     private final ParkingFeeCalculator parkingFeeCalculator;
+    private EventStore<ParkingGarage> eventStore;
+
+    public ParkingGarage(GarageSystem garageSystem, ParkingFeeCalculator parkingFeeCalculator, EventStore<ParkingGarage> eventStore) {
+        this.garageSystem = garageSystem;
+        this.parkingFeeCalculator = parkingFeeCalculator;
+        this.eventStore = eventStore;
+    }
 
     public ParkingGarage(GarageSystem garageSystem) {
         this(garageSystem, new ParkingFeeCalculatorImpl());
@@ -17,6 +26,10 @@ public class ParkingGarage {
     public ParkingGarage(GarageSystem garageSystem, ParkingFeeCalculator parkingFeeCalculator) {
         this.garageSystem = garageSystem;
         this.parkingFeeCalculator = parkingFeeCalculator;
+    }
+
+    public ParkingGarage() {
+        this(new InMemoryGarageSystemImpl(), new ParkingFeeCalculatorImpl(), new EventStoreImpl<>());
     }
 
     public boolean park(Long vehicleId, Long slotId) {
@@ -53,13 +66,13 @@ public class ParkingGarage {
     }
 
     public Long getSlotId(Long vehicleId) {
-         var vehicle = garageSystem.findById(vehicleId);
+         var vehicle = garageSystem.getById(vehicleId);
          if (vehicle.isEmpty()) return -1L;
          return vehicle.get().getSlotId();
     }
 
     public String getVehiclesBySlotRange(Long start, Long end) {
-        var vehicles = garageSystem.findAll();
+        var vehicles = garageSystem.getAll();
 
         var vehiclesInRange = vehicles.stream()
                 .filter(vehicle -> start <= vehicle.getSlotId() && vehicle.getSlotId() <= end)
@@ -71,11 +84,11 @@ public class ParkingGarage {
     }
 
     public Integer getOccupiedCount() {
-        return garageSystem.findAll().size();
+        return garageSystem.getAll().size();
     }
 
     public Long calculateFee(Long vehicleId, int hours) {
-        var vehicle = garageSystem.findById(vehicleId);
+        var vehicle = garageSystem.getById(vehicleId);
 
         if (vehicle.isEmpty()) {
             return 0L;
@@ -84,5 +97,21 @@ public class ParkingGarage {
         return parkingFeeCalculator.calculateFee(vehicle.get().getType(), hours);
     }
 
+    public boolean parkAt(int timestamp, Long vehicleId, Long slotId, VehicleType vehicleType) {
+        if (garageSystem.isParked(vehicleId) || garageSystem.isOccupied(slotId)) {
+            return false;
+        }
+        var event = new ParkEvent<>(timestamp, vehicleId, slotId, vehicleType);
+        boolean added = eventStore.addEvent(event);
+        if (added) {
+            event.apply(this);
+        }
+        return added;
+    }
 
+    public ParkingGarage rollback(int timestamp) {
+        GarageSystem newGarageSystem = new InMemoryGarageSystemImpl(new GarageRepositoryImpl(new HashMap<>()));
+        ParkingGarage restored = new ParkingGarage(newGarageSystem, parkingFeeCalculator, eventStore);
+        return eventStore.getStateAt(timestamp, restored);
+    }
 }

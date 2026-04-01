@@ -2,6 +2,7 @@ package org.example.service;
 
 import org.example.model.Vehicle;
 import org.example.repository.GarageRepository;
+import org.example.repository.GarageRepositoryImpl;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -12,6 +13,10 @@ public class InMemoryGarageSystemImpl implements GarageSystem {
 
     public InMemoryGarageSystemImpl(GarageRepository garageRepository) {
         this.garageRepository = garageRepository;
+    }
+
+    public InMemoryGarageSystemImpl() {
+        this(new GarageRepositoryImpl());
     }
 
     @Override
@@ -40,12 +45,12 @@ public class InMemoryGarageSystemImpl implements GarageSystem {
     }
 
     @Override
-    public Optional<Vehicle> findById(Long vehicleId) {
+    public Optional<Vehicle> getById(Long vehicleId) {
         return garageRepository.findById(vehicleId);
     }
 
     @Override
-    public Collection<Vehicle> findAll() {
+    public Collection<Vehicle> getAll() {
         return new ArrayList<>(garageRepository.findAll());
     }
 }

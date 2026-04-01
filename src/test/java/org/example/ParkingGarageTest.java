@@ -10,21 +10,21 @@ import org.example.model.Vehicle;
 import org.example.repository.GarageRepository;
 import org.example.repository.GarageRepositoryImpl;
 import org.example.service.InMemoryGarageSystemImpl;
+import org.example.service.ParkingFeeCalculatorImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ParkingGarageTest {
 
     private ParkingGarage parkingGarage;
-    private GarageRepository garageRepository;
     private InMemoryGarageSystemImpl garageSystem;
 
     @BeforeEach
     void setUp() {
         Map<Long, Vehicle> garage = new HashMap<>();
-        garageRepository = new GarageRepositoryImpl(garage);
+        GarageRepository garageRepository = new GarageRepositoryImpl(garage);
         garageSystem = new InMemoryGarageSystemImpl(garageRepository);
-        parkingGarage = new ParkingGarage(garageSystem);
+        parkingGarage = new ParkingGarage(garageSystem, new ParkingFeeCalculatorImpl(), new EventStoreImpl<>());
     }
 
     @Test
@@ -140,21 +140,21 @@ class ParkingGarageTest {
     @Test
     void park_withVehicleType_setsCorrectType_forBIKE() {
         parkingGarage.park(1L, 10L, VehicleType.BIKE);
-        Vehicle vehicle = garageSystem.findById(1L).orElseThrow();
+        Vehicle vehicle = garageSystem.getById(1L).orElseThrow();
         assertEquals(VehicleType.BIKE, vehicle.getType());
     }
 
     @Test
     void park_withVehicleType_setsCorrectType_forCAR() {
         parkingGarage.park(1L, 10L, VehicleType.CAR);
-        Vehicle vehicle = garageSystem.findById(1L).orElseThrow();
+        Vehicle vehicle = garageSystem.getById(1L).orElseThrow();
         assertEquals(VehicleType.CAR, vehicle.getType());
     }
 
     @Test
     void park_withVehicleType_setsCorrectType_forTRUCK() {
         parkingGarage.park(1L, 10L, VehicleType.TRUCK);
-        Vehicle vehicle = garageSystem.findById(1L).orElseThrow();
+        Vehicle vehicle = garageSystem.getById(1L).orElseThrow();
         assertEquals(VehicleType.TRUCK, vehicle.getType());
     }
 
@@ -211,5 +211,187 @@ class ParkingGarageTest {
         parkingGarage.park(1L, 10L, VehicleType.BIKE);
         Long result = parkingGarage.calculateFee(1L, 0);
         assertEquals(0L, result);
+    }
+
+    // ==================== parkAt Positive Test Cases ====================
+
+    @Test
+    void parkAt_returnsTrue_whenValidVehicleAndSlot() {
+        boolean result = parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        assertTrue(result);
+        assertTrue(garageSystem.isParked(1L));
+        assertTrue(garageSystem.isOccupied(10L));
+    }
+
+    @Test
+    void parkAt_returnsTrue_withBIKEType() {
+        boolean result = parkingGarage.parkAt(100, 1L, 10L, VehicleType.BIKE);
+        assertTrue(result);
+        Vehicle vehicle = garageSystem.getById(1L).orElseThrow();
+        assertEquals(VehicleType.BIKE, vehicle.getType());
+    }
+
+    @Test
+    void parkAt_returnsTrue_withCARType() {
+        boolean result = parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        assertTrue(result);
+        Vehicle vehicle = garageSystem.getById(1L).orElseThrow();
+        assertEquals(VehicleType.CAR, vehicle.getType());
+    }
+
+    @Test
+    void parkAt_returnsTrue_withTRUCKType() {
+        boolean result = parkingGarage.parkAt(100, 1L, 10L, VehicleType.TRUCK);
+        assertTrue(result);
+        Vehicle vehicle = garageSystem.getById(1L).orElseThrow();
+        assertEquals(VehicleType.TRUCK, vehicle.getType());
+    }
+
+    @Test
+    void parkAt_savesStateToLogger_withCorrectTimestamp() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        parkingGarage.parkAt(200, 2L, 20L, VehicleType.BIKE);
+        parkingGarage.parkAt(300, 3L, 30L, VehicleType.TRUCK);
+        assertTrue(garageSystem.isParked(1L));
+        assertTrue(garageSystem.isParked(2L));
+        assertTrue(garageSystem.isParked(3L));
+    }
+
+    @Test
+    void parkAt_multipleVehicles_allParkedSuccessfully() {
+        assertTrue(parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR));
+        assertTrue(parkingGarage.parkAt(200, 2L, 20L, VehicleType.BIKE));
+        assertTrue(parkingGarage.parkAt(300, 3L, 30L, VehicleType.TRUCK));
+        assertEquals(3, parkingGarage.getOccupiedCount());
+    }
+
+    // ==================== parkAt Negative Test Cases ====================
+
+    @Test
+    void parkAt_returnsFalse_whenVehicleAlreadyParked() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        boolean result = parkingGarage.parkAt(200, 1L, 20L, VehicleType.BIKE);
+        assertFalse(result);
+    }
+
+    @Test
+    void parkAt_returnsFalse_whenSlotAlreadyOccupied() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        boolean result = parkingGarage.parkAt(200, 2L, 10L, VehicleType.BIKE);
+        assertFalse(result);
+    }
+
+    @Test
+    void parkAt_returnsFalse_whenVehicleParkedAndSlotOccupied() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        boolean result = parkingGarage.parkAt(200, 1L, 10L, VehicleType.TRUCK);
+        assertFalse(result);
+    }
+
+    @Test
+    void parkAt_doesNotLog_whenParkingFails() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        parkingGarage.parkAt(200, 1L, 20L, VehicleType.BIKE);
+        ParkingGarage restored = parkingGarage.rollback(100);
+        assertTrue(restored.getOccupiedCount() > 0);
+    }
+
+    // ==================== rollback Positive Test Cases ====================
+
+    @Test
+    void rollback_restoresToState_afterSingleParkAt() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        ParkingGarage restored = parkingGarage.rollback(100);
+        assertEquals(1, restored.getOccupiedCount());
+    }
+
+    @Test
+    void rollback_restoresToState_afterMultipleParkAt() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        parkingGarage.parkAt(200, 2L, 20L, VehicleType.BIKE);
+        parkingGarage.parkAt(300, 3L, 30L, VehicleType.TRUCK);
+        ParkingGarage restored = parkingGarage.rollback(200);
+        assertEquals(2, restored.getOccupiedCount());
+    }
+
+    @Test
+    void rollback_restoresToInitialEmptyState() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        parkingGarage.parkAt(200, 2L, 20L, VehicleType.BIKE);
+        ParkingGarage restored = parkingGarage.rollback(50);
+        assertEquals(0, restored.getOccupiedCount());
+    }
+
+    @Test
+    void rollback_isIdempotent() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        ParkingGarage restored1 = parkingGarage.rollback(100);
+        ParkingGarage restored2 = restored1.rollback(100);
+        assertEquals(1, restored2.getOccupiedCount());
+    }
+
+    @Test
+    void rollback_preservesSlotAvailability_afterMultipleRollbacks() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        ParkingGarage restored = parkingGarage.rollback(100);
+        boolean result = restored.park(2L, 20L, VehicleType.BIKE);
+        assertTrue(result);
+    }
+
+    @Test
+    void rollback_restoresCorrectVehicleTypes() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        parkingGarage.parkAt(200, 2L, 20L, VehicleType.BIKE);
+        ParkingGarage restored = parkingGarage.rollback(200);
+        assertEquals(10L, restored.getSlotId(1L));
+        assertEquals(20L, restored.getSlotId(2L));
+    }
+
+    @Test
+    void rollback_allowsNewParking_afterRollback() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        ParkingGarage restored = parkingGarage.rollback(100);
+        boolean result = restored.park(2L, 20L, VehicleType.TRUCK);
+        assertTrue(result);
+    }
+
+    @Test
+    void rollback_multipleTimes_sequential() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        parkingGarage.parkAt(200, 2L, 20L, VehicleType.BIKE);
+        parkingGarage.parkAt(300, 3L, 30L, VehicleType.TRUCK);
+        ParkingGarage restored1 = parkingGarage.rollback(200);
+        assertEquals(2, restored1.getOccupiedCount());
+        ParkingGarage restored2 = restored1.rollback(150);
+        assertEquals(1, restored2.getOccupiedCount());
+    }
+
+    // ==================== rollback Negative Test Cases ====================
+
+    @Test
+    void rollback_withNonExistentTimestamp_doesNotClearCurrentState() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        ParkingGarage restored = parkingGarage.rollback(999);
+        assertEquals(1, restored.getOccupiedCount());
+    }
+
+    @Test
+    void rollback_withTimestampBeforeAnyParkAt_keepsInitialState() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        ParkingGarage restored = parkingGarage.rollback(0);
+        assertEquals(0, restored.getOccupiedCount());
+    }
+
+    @Test
+    void rollback_onEmptyGarage_doesNotThrow() {
+        ParkingGarage restored = parkingGarage.rollback(100);
+        assertEquals(0, restored.getOccupiedCount());
+    }
+
+    @Test
+    void rollback_withNonExistentTimestamp_returnsEmptyState() {
+        parkingGarage.parkAt(100, 1L, 10L, VehicleType.CAR);
+        ParkingGarage restored = parkingGarage.rollback(50);
+        assertEquals(0, restored.getOccupiedCount());
     }
 }

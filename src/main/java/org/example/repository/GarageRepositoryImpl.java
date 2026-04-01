@@ -11,6 +11,10 @@ public class GarageRepositoryImpl implements GarageRepository {
         this.garage = garage;
     }
 
+    public GarageRepositoryImpl() {
+        this(new HashMap<>());
+    }
+
     @Override
     public void save(Vehicle vehicle) {
         garage.put(vehicle.getId(), vehicle);
