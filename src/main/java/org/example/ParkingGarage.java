@@ -5,6 +5,8 @@ import org.example.event.ParkEvent;
 import org.example.model.Vehicle;
 import org.example.repository.GarageRepositoryImpl;
 import org.example.service.*;
+import org.example.util.EventStore;
+import org.example.util.EventStoreImpl;
 
 import java.util.HashMap;
 

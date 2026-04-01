@@ -11,6 +11,7 @@ import org.example.repository.GarageRepository;
 import org.example.repository.GarageRepositoryImpl;
 import org.example.service.InMemoryGarageSystemImpl;
 import org.example.service.ParkingFeeCalculatorImpl;
+import org.example.util.EventStoreImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

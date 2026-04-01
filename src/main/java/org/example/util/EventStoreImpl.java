@@ -1,5 +1,6 @@
-package org.example;
+package org.example.util;
 
+import org.example.ParkingGarage;
 import org.example.event.Event;
 
 import java.util.ArrayList;
