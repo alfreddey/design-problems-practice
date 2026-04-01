@@ -8,6 +8,7 @@ import org.example.service.*;
 import org.example.util.EventStore;
 import org.example.util.EventStoreImpl;
 
+import java.util.Collection;
 import java.util.HashMap;
 
 public class ParkingGarage {
@@ -87,6 +88,14 @@ public class ParkingGarage {
 
     public Integer getOccupiedCount() {
         return garageSystem.getAll().size();
+    }
+
+    public boolean isOccupied(Long slotId) {
+        return garageSystem.isOccupied(slotId);
+    }
+
+    public Collection<Vehicle> getAll() {
+        return garageSystem.getAll();
     }
 
     public Long calculateFee(Long vehicleId, int hours) {
